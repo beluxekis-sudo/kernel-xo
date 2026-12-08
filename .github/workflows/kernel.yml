@@ -15,9 +15,9 @@ jobs:
           cat > k/xo.sh <<'EOF'
           set -e
           apt-get update
-          apt-get install -y --force-yes build-essential bc perl
+          apt-get install -y --force-yes build-essential gcc-multilib bc perl
           cd /k
-          make ARCH=x86 android-x86_defconfig
+          make ARCH=i386 android-x86_defconfig
 
           poner() { sed -i "/^CONFIG_$1=/d;/^# CONFIG_$1 is not set/d" .config; echo "CONFIG_$1=$2" >> .config; }
           quitar() { sed -i "/^CONFIG_$1=/d;/^# CONFIG_$1 is not set/d" .config; echo "# CONFIG_$1 is not set" >> .config; }
@@ -37,14 +37,14 @@ jobs:
           for o in STAGING ANDROID ANDROID_BINDER_IPC ANDROID_LOGGER ANDROID_LOW_MEMORY_KILLER ASHMEM; do poner $o y; done
           quitar STAGING_EXCLUDE_BUILD
 
-          yes "" | make ARCH=x86 oldconfig
+          yes "" | make ARCH=i386 oldconfig
           grep -E "CONFIG_(OLPC|MGEODE_LX|FB_GEODE_LX|ANDROID_BINDER_IPC|ASHMEM|USB_STORAGE|SQUASHFS)[= ]" .config
-          make ARCH=x86 -j4 bzImage
+          make ARCH=i386 -j4 bzImage
           cp arch/x86/boot/bzImage /k/kernel
           EOF
 
       - name: Compilar con un compilador antiguo
-        run: docker run --rm --network host --platform linux/386 -v "$PWD/k:/k" debian/eol:squeeze bash /k/xo.sh
+        run: docker run --rm --platform linux/amd64 -v "$PWD/k:/k" debian/eol:squeeze bash /k/xo.sh
 
       - uses: actions/upload-artifact@v4
         with:
