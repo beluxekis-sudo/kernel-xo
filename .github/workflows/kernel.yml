@@ -1,0 +1,55 @@
+name: Kernel Android para XO-1
+
+on:
+  workflow_dispatch:
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar el kernel de Android-x86
+        run: git clone --depth 1 -b android-2.6.29 https://github.com/android-x86-mirror/kernel k
+
+      - name: Preparar script
+        run: |
+          cat > k/xo.sh <<'EOF'
+          set -e
+          apt-get update
+          apt-get install -y --force-yes build-essential bc perl
+          cd /k
+          make ARCH=x86 android-x86_defconfig
+
+          poner() { sed -i "/^CONFIG_$1=/d;/^# CONFIG_$1 is not set/d" .config; echo "CONFIG_$1=$2" >> .config; }
+          quitar() { sed -i "/^CONFIG_$1=/d;/^# CONFIG_$1 is not set/d" .config; echo "# CONFIG_$1 is not set" >> .config; }
+
+          # Procesador y memoria de la XO-1
+          for o in M386 M486 M586 M586TSC M586MMX M686 MPENTIUMII MPENTIUMIII MPENTIUMM MPENTIUM4 MCORE2 MATOM MK7 MK8; do quitar $o; done
+          for o in SMP X86_PAE HIGHMEM64G HIGHMEM4G DRM_I915; do quitar $o; done
+          for o in MGEODE_LX NOHIGHMEM OLPC; do poner $o y; done
+
+          # Pantalla
+          for o in FB FB_GEODE FB_GEODE_LX FRAMEBUFFER_CONSOLE VT VT_CONSOLE; do poner $o y; done
+
+          # Pendrive y archivos
+          for o in BLOCK SCSI BLK_DEV_SD USB USB_EHCI_HCD USB_OHCI_HCD USB_STORAGE VFAT_FS NLS_CODEPAGE_437 NLS_ISO8859_1 SQUASHFS BLK_DEV_LOOP BLK_DEV_RAM BLK_DEV_INITRD; do poner $o y; done
+
+          # Partes que necesita Android
+          for o in STAGING ANDROID ANDROID_BINDER_IPC ANDROID_LOGGER ANDROID_LOW_MEMORY_KILLER ASHMEM; do poner $o y; done
+          quitar STAGING_EXCLUDE_BUILD
+
+          yes "" | make ARCH=x86 oldconfig
+          grep -E "CONFIG_(OLPC|MGEODE_LX|FB_GEODE_LX|ANDROID_BINDER_IPC|ASHMEM|USB_STORAGE|SQUASHFS)[= ]" .config
+          make ARCH=x86 -j4 bzImage
+          cp arch/x86/boot/bzImage /k/kernel
+          EOF
+
+      - name: Compilar con un compilador antiguo
+        run: docker run --rm --platform linux/386 -v "$PWD/k:/k" debian/eol:squeeze bash /k/xo.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-xo
+          path: |
+            k/kernel
+            k/.config
+          include-hidden-files: true
