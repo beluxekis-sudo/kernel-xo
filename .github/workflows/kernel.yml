@@ -44,7 +44,7 @@ jobs:
           EOF
 
       - name: Compilar con un compilador antiguo
-        run: docker run --rm --platform linux/386 -v "$PWD/k:/k" debian/eol:squeeze bash /k/xo.sh
+        run: docker run --rm --network host --platform linux/386 -v "$PWD/k:/k" debian/eol:squeeze bash /k/xo.sh
 
       - uses: actions/upload-artifact@v4
         with:
