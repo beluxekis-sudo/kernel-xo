@@ -37,14 +37,14 @@ jobs:
           for o in STAGING ANDROID ANDROID_BINDER_IPC ANDROID_LOGGER ANDROID_LOW_MEMORY_KILLER ASHMEM; do poner $o y; done
           quitar STAGING_EXCLUDE_BUILD
 
-          # Sonido falso (snd-dummy) para que mediaserver no se caiga
+          # Sonido falso (para que mediaserver no se caiga)
           for o in SOUND SND SND_DRIVERS SND_DUMMY; do poner $o y; done
 
-          # Puntero: uinput incorporado (no como modulo)
+          # uinput: para que el puntero pueda hacer clic
           for o in INPUT_MISC INPUT_UINPUT; do poner $o y; done
 
           yes "" | make ARCH=i386 oldconfig
-          grep -E "CONFIG_(OLPC|MGEODE_LX|FB_GEODE_LX|ANDROID_BINDER_IPC|ASHMEM|USB_STORAGE|SQUASHFS|SND|SND_DUMMY|SOUND|INPUT_UINPUT)[= ]" .config
+          grep -E "CONFIG_(OLPC|MGEODE_LX|FB_GEODE_LX|ANDROID_BINDER_IPC|ASHMEM|USB_STORAGE|SQUASHFS|SND_DUMMY|INPUT_UINPUT)[= ]" .config
           make ARCH=i386 -j4 bzImage
           cp arch/x86/boot/bzImage /k/xo-kernel
           EOF
