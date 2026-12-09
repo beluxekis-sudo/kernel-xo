@@ -1,0 +1,24 @@
+name: Bajar codigo del driver de video
+ 
+on:
+  workflow_dispatch:
+ 
+jobs:
+  bajar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar el kernel de Android-x86
+        run: git clone --depth 1 -b android-2.6.29 https://github.com/android-x86-mirror/kernel k
+ 
+      - name: Juntar los archivos del driver de video
+        run: |
+          mkdir out
+          cp k/drivers/video/geode/* out/ 2>/dev/null || true
+          cp k/drivers/video/fbmem.c out/
+          ls -la k/drivers/video/geode > out/lista.txt
+ 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fuente-lxfb
+          path: out
+ 
